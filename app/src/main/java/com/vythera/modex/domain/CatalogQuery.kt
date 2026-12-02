@@ -4,13 +4,7 @@ import com.vythera.modex.data.model.Module
 import com.vythera.modex.data.model.ModuleKind
 import com.vythera.modex.data.model.SortOrder
 
-/**
- * What the catalog screen is currently asking for.
- *
- * Empty sets mean "no restriction" rather than "nothing", which keeps the
- * default state trivially constructible and the filter logic free of
- * special-cased "all" sentinels.
- */
+/** Empty sets mean no restriction. */
 data class CatalogQuery(
     val text: String = "",
     val kinds: Set<ModuleKind> = emptySet(),
@@ -24,38 +18,32 @@ data class CatalogQuery(
             verifiedOnly || downloadableOnly
 }
 
-/**
- * A module plus the other repos carrying the same thing.
- *
- * The same module genuinely appears in several repos, often at different
- * versions. Showing all of them turns a search for "adaway" into four
- * near-identical rows; hiding them loses the fact that another repo has a
- * newer build. So the list shows one row and names the alternatives on it.
- */
+/** A project plus the alternate entries that point to the same project. */
 data class ModuleGroup(
     val primary: Module,
     val alternates: List<Module> = emptyList(),
 ) {
     val sourceCount: Int get() = 1 + alternates.size
 
-    /** The newest build anywhere, which is what a version badge should show. */
     val best: Module
         get() = (alternates + primary).maxByOrNull { it.versionCode } ?: primary
 }
 
+private val searchWhitespace = Regex("\\s+")
+
 fun List<Module>.applyQuery(query: CatalogQuery): List<Module> {
-    val needles = query.text.trim().lowercase().split(' ').filter { it.isNotBlank() }
+    val needles = query.text.trim().lowercase().split(searchWhitespace).filter { it.isNotBlank() }
 
     val filtered = filter { module ->
         if (query.kinds.isNotEmpty() && module.kind !in query.kinds) return@filter false
         if (query.sourceIds.isNotEmpty() && module.sourceId !in query.sourceIds) return@filter false
         if (query.verifiedOnly && !module.verified) return@filter false
-        // GitHub-sourced modules resolve their download lazily, so "has a
-        // download" has to include them or the filter would hide the entire
-        // long tail rather than the handful that genuinely have no release.
+        // Unenriched entries may discover a download later.
         if (query.downloadableOnly && !module.hasDownload && module.enriched) return@filter false
-        // Every term must match somewhere, so "ad block" narrows rather than widens.
-        needles.all { it in module.searchBlob }
+        if (needles.isEmpty()) return@filter true
+        val title = module.displayName.lowercase()
+        val provenance = "${module.sourceName} ${module.homepage.orEmpty()}".lowercase()
+        needles.all { it in module.searchBlob || it in title || it in provenance }
     }
 
     return when (query.sort) {
@@ -72,16 +60,9 @@ fun List<Module>.applyQuery(query: CatalogQuery): List<Module> {
     }
 }
 
-/**
- * Collapses the same module appearing in several repos into one row.
- *
- * The kept entry is the one a user would rather land on: curated over
- * uncurated, then newer, then better documented. Note this groups on
- * [Module.moduleId] and not on name — two modules can share a display name
- * while being entirely different things, and merging those would be a lie.
- */
+/** Group only entries with the same repository. A module ID alone cannot identify a fork. */
 fun List<Module>.collapseDuplicates(): List<ModuleGroup> =
-    groupBy { it.moduleId.lowercase() }
+    groupBy { module -> favoriteKey(module).let { if (it.startsWith("repo:")) it else "uid:${module.uid}" } }
         .map { (_, entries) ->
             if (entries.size == 1) {
                 ModuleGroup(entries.first())
@@ -96,6 +77,4 @@ fun List<Module>.collapseDuplicates(): List<ModuleGroup> =
             }
         }
 
-/** Counts per kind, for the filter chips. Computed over the unfiltered set. */
-fun List<Module>.countByKind(): Map<ModuleKind, Int> =
-    groupingBy { it.kind }.eachCount()
+fun List<Module>.countByKind(): Map<ModuleKind, Int> = groupingBy { it.kind }.eachCount()
