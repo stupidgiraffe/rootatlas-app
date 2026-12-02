@@ -1,0 +1,25 @@
+*.iml
+.gradle/
+# Kotlin build-tool session files, written next to the project by the 2.x
+# compiler. Build output, not source.
+.kotlin/
+/local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+app/build/
+
+# Build outputs are published as CI artifacts and releases, not committed
+dist/
+ci/
+
+# Release signing. The keystore lives outside the repo; these are the belt and
+# braces so a stray copy can never be committed either.
+keystore.properties
+*.jks
+*.keystore
+ci/shots/

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        These match AmbientColors in the Compose theme. The window background is
+        painted before any composition exists, so a mismatch here is a visible
+        flash of the old palette on every cold start.
+    -->
+    <color name="modex_window_background">#F7F6F2</color>
+    <color name="modex_splash_background">#0B0D0C</color>
+</resources>

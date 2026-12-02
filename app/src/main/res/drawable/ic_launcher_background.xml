@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Matches the near-black interior of logo.png so the foreground's feathered
+     edge disappears into it, with a faint lift toward the top-left to keep the
+     icon from reading as a flat black square. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:type="linear"
+        android:angle="315"
+        android:startColor="#1D2126"
+        android:centerColor="#16181C"
+        android:endColor="#0E1013" />
+</shape>

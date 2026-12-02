@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="file" path="library.json" />
+    <include domain="sharedpref" path="." />
+    <!-- The catalog cache is re-scraped on demand; no point backing it up. -->
+    <exclude domain="file" path="catalog" />
+</full-backup-content>
