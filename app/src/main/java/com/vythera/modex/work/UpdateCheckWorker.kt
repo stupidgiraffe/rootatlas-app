@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.first
 
 /**
  * The scheduled update check.
- *
  * Runs the full pipeline — re-scrape enabled sources, then diff tracked and
  * installed modules against what those sources now publish — and notifies only
  * when something is genuinely new.
@@ -28,7 +27,7 @@ class UpdateCheckWorker(
 
         return try {
             container.catalog.loadFromCache()
-            container.catalog.sync()
+            container.catalog.sync(forceRevalidate = false)
 
             val outcome = container.updateChecker.check()
             val fresh = outcome.records.filterNot { it.dismissed }
