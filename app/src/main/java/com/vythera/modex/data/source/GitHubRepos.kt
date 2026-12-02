@@ -29,13 +29,16 @@ internal object GitHubRepos {
     fun authHeaders(token: String?): Map<String, String> = buildMap {
         put("Accept", "application/vnd.github+json")
         put("X-GitHub-Api-Version", "2022-11-28")
-        if (!token.isNullOrBlank()) put("Authorization", "Bearer $token")
+        // Clipboard/IME paste can contain embedded newlines or spaces. Never pass
+        // such characters to OkHttp headers: it rejects the entire source sync.
+        val normalized = token?.filterNot(Char::isWhitespace)
+        if (!normalized.isNullOrEmpty()) put("Authorization", "Bearer $normalized")
     }
 
     /**
      * Turns a GitHub repository object into a module entry.
      *
-     * Returns null for forks and empty repos: a topic search for
+     * Returns null for empty repos. Forks remain discoverable because the
      * `magisk-module` is roughly a third forks of the same handful of popular
      * modules, and shipping those would pad the catalog with duplicates the
      * user has to scroll past.
@@ -46,7 +49,6 @@ internal object GitHubRepos {
         kindHint: ModuleKind? = null,
     ): Module? {
         val fullName = repo.string("full_name") ?: return null
-        if (repo.bool("fork") == true) return null
         if (repo.int("size") == 0) return null
 
         val name = repo.string("name") ?: fullName.substringAfterLast('/')
