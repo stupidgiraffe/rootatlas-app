@@ -1,0 +1,86 @@
+name: Import standalone Android source
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/00-import-android.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rootatlas-app-bootstrap
+  cancel-in-progress: false
+jobs:
+  import-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import pinned Android subtree without catalog files
+        shell: bash
+        env:
+          EXPECTED_SOURCE_SHA: d0ab2110312075b42ecfba59a732ef2bf7a20ffb
+          ORIGINAL_SOURCE_URL: https://github.com/stupidgiraffe/rootatlas/tree/rootatlas-android/android
+        run: |
+          set -euo pipefail
+          if [ -f settings.gradle.kts ]; then
+            echo 'Android application already imported; no changes.'
+            exit 0
+          fi
+          git clone --depth 1 --branch rootatlas-android --single-branch \
+            https://github.com/stupidgiraffe/rootatlas.git "$RUNNER_TEMP/source"
+          actual="$(git -C "$RUNNER_TEMP/source" rev-parse HEAD)"
+          if [ "$actual" != "$EXPECTED_SOURCE_SHA" ]; then
+            echo "::error::Source branch moved; refusing to import an unreviewed revision ($actual)."
+            exit 1
+          fi
+          test -f "$RUNNER_TEMP/source/android/gradlew"
+          test -f "$RUNNER_TEMP/source/android/app/build.gradle.kts"
+          # Source is the Android subtree ONLY. No RootAtlas catalog code, CI or history.
+          tar --exclude='./.github' --exclude='./.git' -C "$RUNNER_TEMP/source/android" -cf - . | tar -C "$GITHUB_WORKSPACE" -xf -
+          if ! grep -q 'io.github.stupidgiraffe.rootatlas' app/build.gradle.kts; then
+            echo 'Expected standalone Android application ID not found.'
+            exit 1
+          fi
+          cp README.md UPSTREAM_MODEX_README.md
+          cat > README.md <<'EOF'
+          # RootAtlas App
+
+          A standalone Android app for discovering and managing Android root modules,
+          based on the Apache-2.0-licensed Modex source.
+
+          This **is not** the [RootAtlas module-index repository](https://github.com/stupidgiraffe/rootatlas).
+          It is developed and released independently.
+
+          The app is in development. Its core priorities are reliable searchable Favorites,
+          useful browsing categories, broad module discovery, and accurate module descriptions.
+
+          ## Development
+
+          The Android Gradle project lives at the repository root.
+          Run `./gradlew testDebugUnitTest assembleDebug` with JDK 21 and the Android SDK.
+          CI produces a debug APK; no release APK is verified yet.
+
+          ## Origin and attribution
+
+          The Android source was imported from the `android/` subtree of commit
+          `d0ab2110312075b42ecfba59a732ef2bf7a20ffb` in the existing RootAtlas index repository.
+          The original Modex README is preserved as [UPSTREAM_MODEX_README.md](UPSTREAM_MODEX_README.md).
+          Modex is Apache-2.0 licensed; see [LICENSE](LICENSE) and [NOTICE-ROOTATLAS.md](NOTICE-ROOTATLAS.md).
+          EOF
+          cat > REPOSITORY_BOUNDARY.md <<'EOF'
+          # Repository boundary
+
+          - This repository contains only the **Android RootAtlas App**.
+          - `stupidgiraffe/rootatlas` contains the separate **RootAtlas catalog/index**.
+          - The app does not depend on or manage the catalog/index project.
+          - App source migrated from the pinned `android/` subtree at
+            `stupidgiraffe/rootatlas@d0ab2110312075b42ecfba59a732ef2bf7a20ffb`.
+          - Do not add catalog-generation scripts, catalog actions, or other projects here.
+          - Do not push any Android app work into `stupidgiraffe/rootatlas`.
+          EOF
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'feat: migrate standalone Android app with provenance from pinned subtree'
+          git push origin HEAD:main
