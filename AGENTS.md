@@ -2,6 +2,8 @@
 
 **This repository is ONLY the standalone Android app.**
 
+**READ PRODUCT_ACCEPTANCE.md before implementation. A passing CI build does not count as a usable product. Rebranding, live discovery and on-device UI testing are mandatory release gates.**
+
 ## Hard project boundary
 
 - Write Android app code, issues, CI, docs, and releases ONLY in **stupidgiraffe/rootatlas-app**.
