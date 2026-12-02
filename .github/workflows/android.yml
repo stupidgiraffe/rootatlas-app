@@ -35,7 +35,7 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           # Avoid the retired "tools" SDK package in the action's default list.
-          packages: 'platform-tools platforms;android-37 build-tools;37.0.0'
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
       - uses: gradle/actions/setup-gradle@v4
       - name: Test and assemble standalone Android debug APK
         run: |
