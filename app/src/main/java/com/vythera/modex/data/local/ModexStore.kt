@@ -150,7 +150,10 @@ class ModexStore(private val context: Context) {
             (prefs[Keys.enabledSources] ?: BuiltInSources.defaultEnabled) - id
     }
 
-    suspend fun setGithubToken(token: String) = write { it[Keys.githubToken] = token.trim() }
+    suspend fun setGithubToken(token: String) = write {
+        // Remove embedded clipboard line breaks before persisting auth headers.
+        it[Keys.githubToken] = token.filterNot(Char::isWhitespace)
+    }
 
     /**
      * Where each resumable source's crawl stopped.
